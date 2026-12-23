@@ -2,6 +2,7 @@ package com.frontline.tickets.base;
 
 import com.frontline.tickets.specs.RequestSpecs;
 import com.frontline.tickets.utils.Catalogue;
+import com.frontline.tickets.utils.TicketClaims;
 import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.AfterEach;
@@ -15,6 +16,7 @@ public abstract class BaseTest {
 
     protected final RequestSpecification api = RequestSpecs.buildJsonSpec(readBaseUri());
     protected final Catalogue catalogue = new Catalogue(api);
+    protected final TicketClaims ticketClaims = new TicketClaims(api);
 
     @BeforeAll
     static void logFailedCalls() {
