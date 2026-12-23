@@ -1,0 +1,10 @@
+[
+  {
+    "scenario": "the only place is taken",
+    "capacity": 1
+  },
+  {
+    "scenario": "the last of several places is taken",
+    "capacity": 3
+  }
+]

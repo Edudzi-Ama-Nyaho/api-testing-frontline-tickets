@@ -3,6 +3,8 @@ package com.frontline.tickets.tests.tickets;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 
@@ -24,6 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 class TicketClaimTest extends BaseTest {
 
     private static final String TICKET_SCHEMA = "schemas/ticket.json";
+    private static final String API_ERROR_SCHEMA = "schemas/api-error.json";
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("readRepeatedClaims")
@@ -53,8 +56,38 @@ class TicketClaimTest extends BaseTest {
                 .body("placesLeft", equalTo(repeatedClaim.placesLeft()));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("readSoldOutClaims")
+    @DisplayName("Rejects a claim when the event is sold out")
+    void rejectsClaimWhenSoldOut(SoldOutClaim soldOutClaim) {
+        long eventId = catalogue.createEvent();
+        long ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
+        for (int issued = 0; issued < soldOutClaim.capacity(); issued++) {
+            given().spec(buildClaim(createUniqueEmail()))
+                    .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                    .then().statusCode(201);
+        }
+        String refusedEmail = createUniqueEmail();
+
+        given().spec(buildClaim(refusedEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(409).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(API_ERROR_SCHEMA))
+                .body("message", containsString("Ticket type " + ticketTypeId));
+
+        readTicketsOf(refusedEmail).body("id", empty());
+        readAvailability(eventId, ticketTypeId)
+                .body("issued", equalTo(soldOutClaim.capacity()))
+                .body("placesLeft", equalTo(0))
+                .body("soldOut", equalTo(true));
+    }
+
     static List<RepeatedClaim> readRepeatedClaims() {
         return TestDataReader.readList("repeated-claims.json", RepeatedClaim.class);
+    }
+
+    static List<SoldOutClaim> readSoldOutClaims() {
+        return TestDataReader.readList("sold-out-claims.json", SoldOutClaim.class);
     }
 
     private static String createUniqueEmail() {
@@ -84,6 +117,16 @@ class TicketClaimTest extends BaseTest {
 
     /** One case from repeated-claims.json. */
     record RepeatedClaim(String scenario, int capacity, int timesSent, int placesLeft) {
+
+        /** Names the case in the test report. */
+        @Override
+        public String toString() {
+            return scenario;
+        }
+    }
+
+    /** One case from sold-out-claims.json. */
+    record SoldOutClaim(String scenario, int capacity) {
 
         /** Names the case in the test report. */
         @Override
