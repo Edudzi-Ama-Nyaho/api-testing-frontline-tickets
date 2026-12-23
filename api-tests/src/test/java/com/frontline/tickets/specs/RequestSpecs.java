@@ -1,5 +1,6 @@
 package com.frontline.tickets.specs;
 
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
@@ -10,11 +11,12 @@ public final class RequestSpecs {
     private RequestSpecs() {
     }
 
-    /** Builds the settings for sending JSON to the API at this address. */
+    /** Builds the settings for sending JSON to this address and recording each call for Allure. */
     public static RequestSpecification buildJsonSpec(String baseUri) {
         return new RequestSpecBuilder()
                 .setBaseUri(baseUri)
                 .setContentType(ContentType.JSON)
+                .addFilter(new AllureRestAssured())
                 .build();
     }
 }
