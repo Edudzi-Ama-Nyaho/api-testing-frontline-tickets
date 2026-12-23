@@ -22,6 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: maven
 
       - name: Build the API and run its own tests
         run: ./api-tests/mvnw --batch-mode --file api/pom.xml package
@@ -39,3 +40,16 @@ jobs:
           echo "The API did not answer within 60 seconds. Its log:"
           cat api.log
           exit 1
+
+      - name: Run the API tests
+        working-directory: api-tests
+        run: ./mvnw --batch-mode verify
+
+      - name: Publish the test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            api-tests/target/surefire-reports
+            api.log
