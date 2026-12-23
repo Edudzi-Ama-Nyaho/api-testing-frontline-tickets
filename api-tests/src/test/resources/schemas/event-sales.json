@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "EventSalesResponse",
+  "type": "object",
+  "required": ["eventId", "ticketTypes", "totalIssued", "totalRevenue"],
+  "properties": {
+    "eventId": {"type": "integer"},
+    "ticketTypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ticketTypeId",
+          "name",
+          "capacity",
+          "issued",
+          "placesLeft",
+          "soldOut",
+          "revenue"
+        ],
+        "properties": {
+          "ticketTypeId": {"type": "integer"},
+          "name": {"type": "string"},
+          "capacity": {"type": ["integer", "null"]},
+          "issued": {"type": "integer"},
+          "placesLeft": {"type": ["integer", "null"]},
+          "soldOut": {"type": ["boolean", "null"]},
+          "revenue": {"type": "number"}
+        }
+      }
+    },
+    "totalIssued": {"type": "integer"},
+    "totalRevenue": {"type": "number"}
+  }
+}

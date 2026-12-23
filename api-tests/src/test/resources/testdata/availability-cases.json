@@ -1,0 +1,23 @@
+[
+  {
+    "scenario": "no ticket issued",
+    "capacity": 5,
+    "issued": 0,
+    "placesLeft": 5,
+    "soldOut": false
+  },
+  {
+    "scenario": "two of five issued",
+    "capacity": 5,
+    "issued": 2,
+    "placesLeft": 3,
+    "soldOut": false
+  },
+  {
+    "scenario": "every ticket issued",
+    "capacity": 2,
+    "issued": 2,
+    "placesLeft": 0,
+    "soldOut": true
+  }
+]

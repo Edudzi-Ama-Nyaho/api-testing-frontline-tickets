@@ -9,6 +9,7 @@ public final class Endpoints {
     public static final String TICKET_TYPE = TICKET_TYPES + "/{ticketTypeId}";
     public static final String CLAIMS = TICKET_TYPE + "/tickets";
     public static final String AVAILABILITY = TICKET_TYPE + "/availability";
+    public static final String SALES = EVENT + "/sales";
     public static final String TICKETS = "/api/tickets";
     public static final String TICKET = TICKETS + "/{ticketId}";
 

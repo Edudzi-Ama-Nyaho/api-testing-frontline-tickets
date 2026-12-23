@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "AvailabilityResponse",
+  "type": "object",
+  "required": [
+    "ticketTypeId",
+    "capacity",
+    "issued",
+    "placesLeft",
+    "soldOut"
+  ],
+  "properties": {
+    "ticketTypeId": {"type": "integer"},
+    "capacity": {"type": "integer"},
+    "issued": {"type": "integer"},
+    "placesLeft": {"type": "integer"},
+    "soldOut": {"type": "boolean"}
+  }
+}
