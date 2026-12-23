@@ -178,8 +178,8 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-EVT-03 | `replacesEvent` | PUT: replace an event | Positive | One event created | New name, venue and time | 200; a later GET shows the new values |
 | TC-EVT-04 | `deletesEvent` | DELETE: delete an event | Positive | One event created | Its ID in the path | 204 with no body; a later GET gives 404 |
 | TC-EVT-05 | `rejectsSecondDelete` | DELETE: delete it twice | Edge | One event created, then deleted | Its ID again | 404 naming the ID |
-| TC-EVT-06 | `rejectsInvalidEvent` | POST: bad input | Negative | None | Cases: name missing; name blank; venue missing; `startsAt` missing | 400 naming the field |
-| TC-EVT-07 | `rejectsInvalidReplacement` | PUT: bad input | Negative | One event created | A blank venue | 400 naming `venue`; a later GET shows the old values |
+| TC-EVT-06 | `rejectsInvalidEvent` | POST: bad input | Negative | None | Cases: name missing; name blank; venue missing; venue blank; `startsAt` missing | 400 naming the field |
+| TC-EVT-07 | `rejectsInvalidReplacement` | PUT: bad input | Negative | One event created | The cases of TC-EVT-06 | 400 naming the field; a later GET shows the old values |
 | TC-EVT-08 | `rejectsUnknownEvent` | GET, PUT, DELETE: unknown event | Negative | None | Cases: each method on the unknown ID | 404 naming the ID |
 | TC-EVT-09 | `rejectsUnreadableEvent` | POST: a body that cannot be read | Negative | None | Cases: malformed JSON; `startsAt` of `tomorrow` | 400; the body is not checked (defect D1) |
 
@@ -195,7 +195,7 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-TYP-04 | `deletesTicketType` | DELETE: delete a ticket type | Positive | One ticket type created | Its ID in the path | 204 with no body; a later GET gives 404 |
 | TC-TYP-05 | `acceptsSmallestValues` | POST: values on the limit | Edge | One event | Cases: price 0.00; capacity 1 | 201 with the values sent |
 | TC-TYP-06 | `rejectsInvalidTicketType` | POST: bad input | Negative | One event | Cases: name blank; price missing; price -0.01; capacity 0 | 400 naming the field; the event has no ticket type |
-| TC-TYP-07 | `rejectsInvalidReplacement` | PUT: bad input | Negative | One ticket type created | Capacity 0 | 400 naming `capacity`; a later GET shows the old values |
+| TC-TYP-07 | `rejectsInvalidReplacement` | PUT: bad input | Negative | One ticket type created | The cases of TC-TYP-06 | 400 naming the field; a later GET shows the old values |
 | TC-TYP-08 | `rejectsUnknownTicketType` | GET, PUT, DELETE: unknown ticket type | Negative | One event | Cases: each method on the unknown ID | 404 naming the ID |
 | TC-TYP-09 | `rejectsUnknownEvent` | GET, POST: unknown event | Negative | None | Cases: each method on the unknown event | 404 naming the event |
 | TC-TYP-10 | `rejectsTicketTypeOfAnotherEvent` | GET: mix up two events | Negative | Events A and B, each with a ticket type | Event A with B's ticket type | 404 |
@@ -208,7 +208,7 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 
 | ID | Test method | Scenario | Type | Precondition | Request data | Expected result |
 |---|---|---|---|---|---|---|
-| TC-SAL-01 | `countsIssuedTickets` | Availability after two claims | Positive | Capacity 5, two issued | The IDs in the path | 200: issued 2, left 3, not sold out |
+| TC-SAL-01 | `countsIssuedTickets` | Availability after claims | Positive | Cases: capacity 5, none issued; capacity 5, two issued; capacity 2, both issued | The IDs in the path | 200: left 5, 3 and 0; sold out only in the last case |
 | TC-SAL-02 | `addsUpSalesOfAllTicketTypes` | Sales of two ticket types | Positive | One ticket at 120.50, two at 150.75 | The event's ID | 200: 3 issued, revenue 422.00, one line per ticket type |
 | TC-SAL-03 | `keepsSalesOfDeletedTicketType` | Sales after a type is deleted | Edge | One ticket at 120.50, then its type deleted | The event's ID | 200: its line stays, with name and revenue; `capacity`, `placesLeft` and `soldOut` are null |
 | TC-SAL-04 | `rejectsUnknownTicketType` | Availability: unknown ticket type | Negative | One event | The unknown ID | 404 naming the ID |

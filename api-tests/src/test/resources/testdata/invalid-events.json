@@ -1,0 +1,44 @@
+[
+  {
+    "scenario": "name missing",
+    "values": {
+      "venue": "Accra Arts Centre",
+      "startsAt": "2027-03-06T19:00:00"
+    },
+    "invalidField": "name"
+  },
+  {
+    "scenario": "name blank",
+    "values": {
+      "name": " ",
+      "venue": "Accra Arts Centre",
+      "startsAt": "2027-03-06T19:00:00"
+    },
+    "invalidField": "name"
+  },
+  {
+    "scenario": "venue missing",
+    "values": {
+      "name": "Harmattan Jazz Night",
+      "startsAt": "2027-03-06T19:00:00"
+    },
+    "invalidField": "venue"
+  },
+  {
+    "scenario": "venue blank",
+    "values": {
+      "name": "Harmattan Jazz Night",
+      "venue": " ",
+      "startsAt": "2027-03-06T19:00:00"
+    },
+    "invalidField": "venue"
+  },
+  {
+    "scenario": "start time missing",
+    "values": {
+      "name": "Harmattan Jazz Night",
+      "venue": "Accra Arts Centre"
+    },
+    "invalidField": "startsAt"
+  }
+]

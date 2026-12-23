@@ -33,8 +33,13 @@ public class Catalogue {
                 .when().post(Endpoints.EVENTS)
                 .then().statusCode(201)
                 .extract().jsonPath().getInt("id");
-        createdEventIds.add(eventId);
+        trackEvent(eventId);
         return eventId;
+    }
+
+    /** Remembers an event that a test created itself, so that it is deleted afterwards. */
+    public void trackEvent(int eventId) {
+        createdEventIds.add(eventId);
     }
 
     /** Creates the ticket type in valid-ticket-type.json and returns its ID. */
@@ -47,22 +52,31 @@ public class Catalogue {
         return createTicketType(eventId, VALID_TICKET_TYPE.withCapacity(capacity));
     }
 
-    private int createTicketType(int eventId, TicketTypeBody ticketType) {
+    /** Creates this ticket type and returns its ID. */
+    public int createTicketType(int eventId, TicketTypeBody ticketType) {
         return given().spec(api).body(ticketType)
                 .when().post(Endpoints.TICKET_TYPES, eventId)
                 .then().statusCode(201)
                 .extract().jsonPath().getInt("id");
     }
 
-    /** Deletes every event created here, with its ticket types. Issued tickets stay. */
+    /** Deletes every tracked event that still exists, with its ticket types. Tickets stay. */
     public void deleteAll() {
-        for (int eventId : createdEventIds) {
-            deleteTicketTypes(eventId);
-            given().spec(api)
-                    .when().delete(Endpoints.EVENT, eventId)
-                    .then().statusCode(204);
-        }
+        List<Integer> existingEventIds = given().spec(api)
+                .when().get(Endpoints.EVENTS)
+                .then().statusCode(200)
+                .extract().jsonPath().getList("id", Integer.class);
+        createdEventIds.stream()
+                .filter(existingEventIds::contains)
+                .forEach(this::deleteEvent);
         createdEventIds.clear();
+    }
+
+    private void deleteEvent(int eventId) {
+        deleteTicketTypes(eventId);
+        given().spec(api)
+                .when().delete(Endpoints.EVENT, eventId)
+                .then().statusCode(204);
     }
 
     /** Deleting an event leaves its ticket types behind in the API, so they go first. */
