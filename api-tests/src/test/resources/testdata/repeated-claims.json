@@ -1,0 +1,20 @@
+[
+  {
+    "scenario": "sent twice",
+    "capacity": 5,
+    "timesSent": 2,
+    "placesLeft": 4
+  },
+  {
+    "scenario": "sent five times",
+    "capacity": 5,
+    "timesSent": 5,
+    "placesLeft": 4
+  },
+  {
+    "scenario": "sent more often than there are places",
+    "capacity": 2,
+    "timesSent": 3,
+    "placesLeft": 1
+  }
+]
