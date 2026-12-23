@@ -28,6 +28,7 @@ import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -288,6 +289,57 @@ class TicketClaimTest extends BaseTest {
         ticketClaims.readTicketsOf(refusedEmail).body("id", empty());
         ticketClaims.readAvailability(otherEventId, otherTicketTypeId)
                 .body("issued", equalTo(0));
+    }
+
+    @Test
+    @DisplayName("Returns the same ticket when only the capitals and spaces of the email differ")
+    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @TmsLink("TC-CLM-11")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("edge")
+    void returnsSameTicketForEmailInOtherCapitals() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        String idempotencyKey = UUID.randomUUID().toString();
+        String buyerEmail = createUniqueEmail();
+        String sameEmail = " " + buyerEmail.toUpperCase(Locale.ROOT) + " ";
+        String ticketId = given().spec(ticketClaims.buildClaim(idempotencyKey, buyerEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201)
+                .extract().path("id");
+
+        given().spec(ticketClaims.buildClaim(idempotencyKey, sameEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET))
+                .body("id", equalTo(ticketId));
+
+        ticketClaims.readTicketsOf(buyerEmail).body("id", contains(ticketId));
+        ticketClaims.readAvailability(eventId, ticketTypeId).body("issued", equalTo(1));
+    }
+
+    @Test
+    @DisplayName("Rejects a key that was used for another ticket type")
+    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @TmsLink("TC-CLM-12")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("negative")
+    void rejectsKeyUsedForAnotherTicketType() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        int otherTicketTypeId = catalogue.createTicketType(eventId);
+        String usedKey = UUID.randomUUID().toString();
+        RequestSpecification claim = ticketClaims.buildClaim(usedKey, createUniqueEmail());
+        given().spec(claim)
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201);
+
+        given().spec(claim)
+                .when().post(Endpoints.CLAIMS, eventId, otherTicketTypeId)
+                .then().spec(buildErrorSpec(422))
+                .body("message", containsString(usedKey));
+
+        ticketClaims.readAvailability(eventId, otherTicketTypeId).body("issued", equalTo(0));
     }
 
     static List<RepeatedClaim> readRepeatedClaims() {

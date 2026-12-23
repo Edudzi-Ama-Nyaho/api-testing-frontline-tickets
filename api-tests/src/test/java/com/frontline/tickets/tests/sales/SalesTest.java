@@ -144,6 +144,26 @@ class SalesTest extends BaseTest {
                 .body("message", containsString("Event " + UNKNOWN_IDS.eventId()));
     }
 
+    @Test
+    @DisplayName("Keeps the price a ticket was sold at when the price changes")
+    @Story(REQ_6)
+    @TmsLink("TC-SAL-06")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("edge")
+    void keepsSalePriceAfterPriceChange() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId, VALID_TICKET_TYPE);
+        ticketClaims.issueTickets(eventId, ticketTypeId, 1);
+        given().spec(api).body(SECOND_TICKET_TYPE)
+                .when().put(Endpoints.TICKET_TYPE, eventId, ticketTypeId)
+                .then().statusCode(200)
+                .body("price", equalTo(SECOND_TICKET_TYPE.price().floatValue()));
+
+        readSalesOf(eventId)
+                .body("totalRevenue", equalTo(REVENUE_OF_ONE_VALID))
+                .body(buildRevenuePath(ticketTypeId), equalTo(REVENUE_OF_ONE_VALID));
+    }
+
     static List<AvailabilityCase> readAvailabilityCases() {
         return TestDataReader.readList("availability-cases.json", AvailabilityCase.class);
     }

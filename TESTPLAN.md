@@ -46,7 +46,7 @@ places left.
   security tests.
 - **The website itself.** Only the API is tested.
 
-**Done means:** all 41 test cases below are automated and passing in the pipeline, a test broken on
+**Done means:** all 45 test cases below are automated and passing in the pipeline, a test broken on
 purpose turns the pipeline red, and every run publishes its report.
 
 The API's source is not changed. A bug found here is reported in section 8.
@@ -81,9 +81,9 @@ field as always present. The three null fields in TC-SAL-03 are the only excepti
 
 | Endpoint | Method | Test cases |
 |---|---|---|
-| `/api/events/{eventId}/ticket-types/{ticketTypeId}/tickets` | POST | CLM-01 to CLM-10 |
+| `/api/events/{eventId}/ticket-types/{ticketTypeId}/tickets` | POST | CLM-01 to CLM-12 |
 | `/api/tickets/{ticketId}` | GET | LKP-01, LKP-02, LKP-06 |
-| `/api/tickets?buyerEmail=` | GET | LKP-03 to LKP-05 |
+| `/api/tickets?buyerEmail=` | GET | LKP-03 to LKP-05, LKP-07 |
 | `/api/events` | GET | EVT-02 |
 | `/api/events` | POST | EVT-01, EVT-06, EVT-09 |
 | `/api/events/{id}` | GET | EVT-01, EVT-08 |
@@ -95,17 +95,17 @@ field as always present. The three null fields in TC-SAL-03 are the only excepti
 | `/api/events/{eventId}/ticket-types/{id}` | PUT | TYP-03, TYP-07, TYP-08 |
 | `/api/events/{eventId}/ticket-types/{id}` | DELETE | TYP-04, TYP-08 |
 | `/api/events/{eventId}/ticket-types/{ticketTypeId}/availability` | GET | SAL-01, SAL-04 |
-| `/api/events/{eventId}/sales` | GET | SAL-02, SAL-03, SAL-05 |
+| `/api/events/{eventId}/sales` | GET | SAL-02, SAL-03, SAL-05, SAL-06 |
 
 | Requirement | Positive | Negative | Edge |
 |---|---|---|---|
 | REQ-1 Claim | CLM-01 | CLM-07, CLM-09, CLM-10 | CLM-08 |
-| REQ-2 Retry | CLM-02 | CLM-06 | CLM-05 |
+| REQ-2 Retry | CLM-02 | CLM-06, CLM-12 | CLM-05, CLM-11 |
 | REQ-3 Sold out | CLM-01 | CLM-03 | CLM-04 |
-| REQ-4 Read tickets | LKP-01, LKP-03 | LKP-02, LKP-05 | LKP-04, LKP-06 |
+| REQ-4 Read tickets | LKP-01, LKP-03 | LKP-02, LKP-05 | LKP-04, LKP-06, LKP-07 |
 | REQ-5 Events | EVT-01, EVT-02, EVT-03, EVT-04 | EVT-06, EVT-07, EVT-08, EVT-09 | EVT-05 |
 | REQ-5 Ticket types | TYP-01, TYP-02, TYP-03, TYP-04 | TYP-06, TYP-07, TYP-08, TYP-09, TYP-10, TYP-11 | TYP-05 |
-| REQ-6 Sales | SAL-01, SAL-02 | SAL-04, SAL-05 | SAL-03 |
+| REQ-6 Sales | SAL-01, SAL-02 | SAL-04, SAL-05 | SAL-03, SAL-06 |
 
 ## 5. Test cases
 
@@ -153,6 +153,8 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-CLM-08 | `acceptsLongestEmail` | Claim with the longest email allowed | Edge | Capacity 5, none issued | A valid email of 254 characters | 201 with that email |
 | TC-CLM-09 | `rejectsClaimForUnknownEventOrTicketType` | Claim something that does not exist | Negative | One event with one ticket type | Cases: unknown event; unknown ticket type | 404 naming the ID; the buyer has no ticket |
 | TC-CLM-10 | `rejectsClaimForTicketTypeOfAnotherEvent` | Mix up two events | Negative | Events A and B, each with a ticket type | Event A with B's ticket type | 404; no place taken |
+| TC-CLM-11 | `returnsSameTicketForEmailInOtherCapitals` | Retry with the email in capitals and with spaces | Edge | One ticket issued | The same key; the same email in capitals, with a space on each side | 200 with the same `id`; still one ticket |
+| TC-CLM-12 | `rejectsKeyUsedForAnotherTicketType` | Use a key again for another ticket type | Negative | Two ticket types, one ticket issued | The used key and the same email, for the other ticket type | 422 naming the key; no place taken |
 
 ### Reading tickets: `TicketLookupTest`
 
@@ -166,6 +168,7 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-LKP-04 | `listsNothingForBuyerWithoutTickets` | List for a buyer with no tickets | Edge | None | A new email | 200, `[]` |
 | TC-LKP-05 | `rejectsInvalidBuyerEmail` | List with a bad email | Negative | None | Cases: missing; blank; `not-an-email` | 400 naming `buyerEmail` |
 | TC-LKP-06 | `returnsTicketAfterItsTypeIsDeleted` | Read a ticket after its type is deleted | Edge | One ticket issued, then its type deleted | Its ID in the path | 200, the ticket unchanged |
+| TC-LKP-07 | `listsTicketsForEmailInOtherCapitals` | List a buyer's tickets with the email in capitals | Edge | One ticket issued | The buyer's email in capitals | 200, that buyer's ticket |
 
 ### Events: `EventTest`
 
@@ -213,6 +216,7 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-SAL-03 | `keepsSalesOfDeletedTicketType` | Sales after a type is deleted | Edge | One ticket at 120.50, then its type deleted | The event's ID | 200: its line stays, with name and revenue; `capacity`, `placesLeft` and `soldOut` are null |
 | TC-SAL-04 | `rejectsUnknownTicketType` | Availability: unknown ticket type | Negative | One event | The unknown ID | 404 naming the ID |
 | TC-SAL-05 | `rejectsUnknownEvent` | Sales: unknown event | Negative | None | The unknown ID | 404 naming the ID |
+| TC-SAL-06 | `keepsSalePriceAfterPriceChange` | Sales after a price change | Edge | One ticket at 120.50, then the price becomes 150.75 | The event's ID | 200: revenue stays 120.50 |
 
 ## 6. Environment and tools
 

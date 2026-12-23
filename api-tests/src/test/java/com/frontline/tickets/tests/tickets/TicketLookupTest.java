@@ -4,6 +4,7 @@ import static com.frontline.tickets.specs.ResponseSpecs.buildErrorSpec;
 import static com.frontline.tickets.utils.TicketClaims.createUniqueEmail;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
@@ -23,6 +24,7 @@ import io.qameta.allure.TmsLink;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -129,6 +131,23 @@ class TicketLookupTest extends BaseTest {
                 .then().statusCode(204);
 
         readTicket(ticketId).body("$", equalTo(ticketBefore));
+    }
+
+    @Test
+    @DisplayName("Lists a buyer's tickets when the email is in capitals")
+    @Story("REQ-4: Issued tickets can always be read back")
+    @TmsLink("TC-LKP-07")
+    @Severity(SeverityLevel.NORMAL)
+    @Tag("edge")
+    void listsTicketsForEmailInOtherCapitals() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        String buyerEmail = createUniqueEmail();
+        String ticketId = ticketClaims.issueTicket(eventId, ticketTypeId, buyerEmail);
+
+        ticketClaims.readTicketsOf(buyerEmail.toUpperCase(Locale.ROOT))
+                .contentType(ContentType.JSON)
+                .body("id", contains(ticketId));
     }
 
     static List<String> readUnknownTicketIds() {
