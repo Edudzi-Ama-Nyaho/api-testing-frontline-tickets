@@ -1,0 +1,21 @@
+[
+  {
+    "scenario": "missing",
+    "values": {},
+    "invalidField": "buyerEmail"
+  },
+  {
+    "scenario": "blank",
+    "values": {
+      "buyerEmail": " "
+    },
+    "invalidField": "buyerEmail"
+  },
+  {
+    "scenario": "without an @",
+    "values": {
+      "buyerEmail": "not-an-email"
+    },
+    "invalidField": "buyerEmail"
+  }
+]
