@@ -1,0 +1,36 @@
+[
+  {
+    "scenario": "key missing",
+    "buyerEmail": "buyer@example.com",
+    "invalidField": "Idempotency-Key"
+  },
+  {
+    "scenario": "key not a UUID",
+    "idempotencyKey": "not-a-uuid",
+    "buyerEmail": "buyer@example.com",
+    "invalidField": "Idempotency-Key"
+  },
+  {
+    "scenario": "email missing",
+    "idempotencyKey": "00000000-0000-0000-0000-000000000000",
+    "invalidField": "buyerEmail"
+  },
+  {
+    "scenario": "email blank",
+    "idempotencyKey": "00000000-0000-0000-0000-000000000000",
+    "buyerEmail": " ",
+    "invalidField": "buyerEmail"
+  },
+  {
+    "scenario": "email without an @",
+    "idempotencyKey": "00000000-0000-0000-0000-000000000000",
+    "buyerEmail": "not-an-email",
+    "invalidField": "buyerEmail"
+  },
+  {
+    "scenario": "email of 255 characters",
+    "idempotencyKey": "00000000-0000-0000-0000-000000000000",
+    "buyerEmail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.dddddddddddddddddddddddddddddddddddddddddddddddddd.example.com",
+    "invalidField": "buyerEmail"
+  }
+]

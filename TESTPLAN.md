@@ -146,12 +146,12 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | TC-CLM-01 | `issuesTicketForValidClaim` | Claim a ticket | Positive | Capacity 5, none issued | New key, new email | 201; `Location` leads to the ticket; body holds the event, ticket type, name, price and email |
 | TC-CLM-02 | `issuesOneTicketWhenClaimIsRepeated` | **Send the same claim twice** | Positive | Capacity 5, none issued | The same key and email, twice | 201, then 200 with the same `id` and `Location`; one ticket exists (steps below) |
 | TC-CLM-03 | `rejectsClaimWhenSoldOut` | **Claim when sold out** | Negative | Capacity 1, one issued | New key, second buyer | 409 naming the ticket type; nothing saved (steps below) |
-| TC-CLM-04 | `issuesLastAvailableTicket` | Claim the last place | Edge | Capacity 2, one issued | New key, new email | 201; availability shows 0 left and sold out |
-| TC-CLM-05 | `returnsSameTicketWhenRepeatedAfterSellOut` | Retry the claim that took the last place | Edge | Capacity 1, one issued | The first buyer's key and email again | 200 with the same `id`, not 409 |
-| TC-CLM-06 | `rejectsKeyUsedByAnotherBuyer` | Use another buyer's key | Negative | One ticket issued | The used key, another email | 422 naming the key; the other buyer has no ticket |
+| TC-CLM-04 | `issuesLastAvailableTicket` | Claim the last place | Edge | Cases: capacity 1 or 3, all but one issued | New key, new email | 201; availability shows 0 left and sold out |
+| TC-CLM-05 | `returnsSameTicketWhenRepeatedAfterSellOut` | Retry the claim that took the last place | Edge | Cases: capacity 1 or 3, all issued | The last buyer's key and email again | 200 with the same `id`, not 409 |
+| TC-CLM-06 | `rejectsKeyUsedByAnotherBuyer` | Use another buyer's key | Negative | One ticket issued | The used key, another email | 422 naming the key; the other buyer has no ticket and no place is taken |
 | TC-CLM-07 | `rejectsInvalidClaim` | Claim with bad input | Negative | Capacity 5, none issued | Cases: key missing; key `not-a-uuid`; email missing; email blank; `not-an-email`; email of 255 characters | 400 naming `Idempotency-Key` or `buyerEmail`; no place taken |
 | TC-CLM-08 | `acceptsLongestEmail` | Claim with the longest email allowed | Edge | Capacity 5, none issued | A valid email of 254 characters | 201 with that email |
-| TC-CLM-09 | `rejectsClaimForUnknownEventOrTicketType` | Claim something that does not exist | Negative | One event with one ticket type | Cases: unknown event; unknown ticket type | 404 naming the ID |
+| TC-CLM-09 | `rejectsClaimForUnknownEventOrTicketType` | Claim something that does not exist | Negative | One event with one ticket type | Cases: unknown event; unknown ticket type | 404 naming the ID; the buyer has no ticket |
 | TC-CLM-10 | `rejectsClaimForTicketTypeOfAnotherEvent` | Mix up two events | Negative | Events A and B, each with a ticket type | Event A with B's ticket type | 404; no place taken |
 
 ### Reading tickets: `TicketLookupTest`

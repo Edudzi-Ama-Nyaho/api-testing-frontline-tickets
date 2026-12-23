@@ -1,0 +1,12 @@
+[
+  {
+    "scenario": "unknown event",
+    "eventId": 999999999,
+    "missing": "Event 999999999"
+  },
+  {
+    "scenario": "unknown ticket type",
+    "ticketTypeId": 999999999,
+    "missing": "Ticket type 999999999"
+  }
+]

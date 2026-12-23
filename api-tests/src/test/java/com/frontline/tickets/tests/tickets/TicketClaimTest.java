@@ -1,5 +1,7 @@
 package com.frontline.tickets.tests.tickets;
 
+import static com.frontline.tickets.specs.ResponseSpecs.buildErrorSpec;
+import static com.frontline.tickets.utils.TicketClaims.createUniqueEmail;
 import static io.restassured.RestAssured.given;
 import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.contains;
@@ -7,10 +9,13 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
 
 import com.frontline.tickets.base.BaseTest;
 import com.frontline.tickets.models.ClaimBody;
+import com.frontline.tickets.models.TicketTypeBody;
 import com.frontline.tickets.specs.Endpoints;
+import com.frontline.tickets.specs.Schemas;
 import com.frontline.tickets.utils.TestDataReader;
 import io.qameta.allure.Description;
 import io.qameta.allure.Feature;
@@ -18,14 +23,16 @@ import io.qameta.allure.Severity;
 import io.qameta.allure.SeverityLevel;
 import io.qameta.allure.Story;
 import io.qameta.allure.TmsLink;
-import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
-import io.restassured.response.ValidatableResponse;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -33,8 +40,37 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Feature("Claiming a ticket")
 class TicketClaimTest extends BaseTest {
 
-    private static final String TICKET_SCHEMA = "schemas/ticket.json";
-    private static final String API_ERROR_SCHEMA = "schemas/api-error.json";
+    private static final TicketTypeBody VALID_TICKET_TYPE =
+            TestDataReader.readObject("valid-ticket-type.json", TicketTypeBody.class);
+    private static final ClaimBody LONGEST_EMAIL_CLAIM =
+            TestDataReader.readObject("longest-email-claim.json", ClaimBody.class);
+
+    @Test
+    @DisplayName("Issues a ticket for a valid claim")
+    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @TmsLink("TC-CLM-01")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("positive")
+    void issuesTicketForValidClaim() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        String buyerEmail = createUniqueEmail();
+
+        ExtractableResponse<Response> claimed = given().spec(ticketClaims.buildClaim(buyerEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET))
+                .body("eventId", equalTo(eventId))
+                .body("ticketTypeId", equalTo(ticketTypeId))
+                .body("ticketTypeName", equalTo(VALID_TICKET_TYPE.name()))
+                .body("price", equalTo(VALID_TICKET_TYPE.price().floatValue()))
+                .body("buyerEmail", equalTo(buyerEmail))
+                .extract();
+
+        given().spec(api)
+                .when().get(claimed.header("Location"))
+                .then().statusCode(200).body("id", equalTo(claimed.path("id")));
+    }
 
     @ParameterizedTest(name = "({0})")
     @MethodSource("readRepeatedClaims")
@@ -46,10 +82,10 @@ class TicketClaimTest extends BaseTest {
     @Severity(SeverityLevel.BLOCKER)
     @Tag("positive")
     void issuesOneTicketWhenClaimIsRepeated(RepeatedClaim repeatedClaim) {
-        long eventId = catalogue.createEvent();
-        long ticketTypeId = catalogue.createTicketType(eventId, repeatedClaim.capacity());
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId, repeatedClaim.capacity());
         String buyerEmail = createUniqueEmail();
-        RequestSpecification claim = buildClaim(buyerEmail);
+        RequestSpecification claim = ticketClaims.buildClaim(buyerEmail);
 
         String ticketId = given().spec(claim)
                 .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
@@ -60,12 +96,12 @@ class TicketClaimTest extends BaseTest {
                     .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
                     .then().statusCode(200).contentType(ContentType.JSON)
                     .header("Location", endsWith(Endpoints.TICKETS + "/" + ticketId))
-                    .body(matchesJsonSchemaInClasspath(TICKET_SCHEMA))
+                    .body(matchesJsonSchemaInClasspath(Schemas.TICKET))
                     .body("id", equalTo(ticketId));
         }
 
-        readTicketsOf(buyerEmail).body("id", contains(ticketId));
-        readAvailability(eventId, ticketTypeId)
+        ticketClaims.readTicketsOf(buyerEmail).body("id", contains(ticketId));
+        ticketClaims.readAvailability(eventId, ticketTypeId)
                 .body("issued", equalTo(1))
                 .body("placesLeft", equalTo(repeatedClaim.placesLeft()));
     }
@@ -80,26 +116,178 @@ class TicketClaimTest extends BaseTest {
     @Severity(SeverityLevel.BLOCKER)
     @Tag("negative")
     void rejectsClaimWhenSoldOut(SoldOutClaim soldOutClaim) {
-        long eventId = catalogue.createEvent();
-        long ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
-        for (int issued = 0; issued < soldOutClaim.capacity(); issued++) {
-            given().spec(buildClaim(createUniqueEmail()))
-                    .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
-                    .then().statusCode(201);
-        }
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
+        ticketClaims.issueTickets(eventId, ticketTypeId, soldOutClaim.capacity());
         String refusedEmail = createUniqueEmail();
 
-        given().spec(buildClaim(refusedEmail))
+        given().spec(ticketClaims.buildClaim(refusedEmail))
                 .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
-                .then().statusCode(409).contentType(ContentType.JSON)
-                .body(matchesJsonSchemaInClasspath(API_ERROR_SCHEMA))
+                .then().spec(buildErrorSpec(409))
                 .body("message", containsString("Ticket type " + ticketTypeId));
 
-        readTicketsOf(refusedEmail).body("id", empty());
-        readAvailability(eventId, ticketTypeId)
+        ticketClaims.readTicketsOf(refusedEmail).body("id", empty());
+        ticketClaims.readAvailability(eventId, ticketTypeId)
                 .body("issued", equalTo(soldOutClaim.capacity()))
                 .body("placesLeft", equalTo(0))
                 .body("soldOut", equalTo(true));
+    }
+
+    @ParameterizedTest(name = "({0})")
+    @MethodSource("readSoldOutClaims")
+    @DisplayName("Issues the last available ticket")
+    @Story("REQ-3: A sold-out event is refused, and nothing is saved")
+    @TmsLink("TC-CLM-04")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("edge")
+    void issuesLastAvailableTicket(SoldOutClaim soldOutClaim) {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
+        ticketClaims.issueTickets(eventId, ticketTypeId, soldOutClaim.capacity() - 1);
+
+        given().spec(ticketClaims.buildClaim(createUniqueEmail()))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET));
+
+        ticketClaims.readAvailability(eventId, ticketTypeId)
+                .body("issued", equalTo(soldOutClaim.capacity()))
+                .body("placesLeft", equalTo(0))
+                .body("soldOut", equalTo(true));
+    }
+
+    @ParameterizedTest(name = "({0})")
+    @MethodSource("readSoldOutClaims")
+    @DisplayName("Returns the same ticket when the last claim is repeated after selling out")
+    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @TmsLink("TC-CLM-05")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("edge")
+    void returnsSameTicketWhenRepeatedAfterSellOut(SoldOutClaim soldOutClaim) {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
+        ticketClaims.issueTickets(eventId, ticketTypeId, soldOutClaim.capacity() - 1);
+        RequestSpecification lastClaim = ticketClaims.buildClaim(createUniqueEmail());
+        String ticketId = given().spec(lastClaim)
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201)
+                .extract().path("id");
+
+        given().spec(lastClaim)
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET))
+                .body("id", equalTo(ticketId));
+
+        ticketClaims.readAvailability(eventId, ticketTypeId)
+                .body("issued", equalTo(soldOutClaim.capacity()));
+    }
+
+    @Test
+    @DisplayName("Rejects a key that another buyer has used")
+    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @TmsLink("TC-CLM-06")
+    @Severity(SeverityLevel.CRITICAL)
+    @Tag("negative")
+    void rejectsKeyUsedByAnotherBuyer() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        String usedKey = UUID.randomUUID().toString();
+        given().spec(ticketClaims.buildClaim(usedKey, createUniqueEmail()))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201);
+        String refusedEmail = createUniqueEmail();
+
+        given().spec(ticketClaims.buildClaim(usedKey, refusedEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().spec(buildErrorSpec(422))
+                .body("message", containsString(usedKey));
+
+        ticketClaims.readTicketsOf(refusedEmail).body("id", empty());
+        ticketClaims.readAvailability(eventId, ticketTypeId).body("issued", equalTo(1));
+    }
+
+    @ParameterizedTest(name = "({0})")
+    @MethodSource("readInvalidClaims")
+    @DisplayName("Rejects a claim with bad input")
+    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @TmsLink("TC-CLM-07")
+    @Severity(SeverityLevel.NORMAL)
+    @Tag("negative")
+    void rejectsInvalidClaim(InvalidClaim invalidClaim) {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+        RequestSpecification claim = ticketClaims.buildClaim(
+                invalidClaim.idempotencyKey(), invalidClaim.buyerEmail());
+
+        given().spec(claim)
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().spec(buildErrorSpec(400))
+                .body("fields", hasKey(invalidClaim.invalidField()));
+
+        ticketClaims.readAvailability(eventId, ticketTypeId).body("issued", equalTo(0));
+    }
+
+    @Test
+    @DisplayName("Accepts an email of 254 characters, the longest allowed")
+    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @TmsLink("TC-CLM-08")
+    @Severity(SeverityLevel.NORMAL)
+    @Tag("edge")
+    void acceptsLongestEmail() {
+        int eventId = catalogue.createEvent();
+        int ticketTypeId = catalogue.createTicketType(eventId);
+
+        given().spec(ticketClaims.buildClaim(LONGEST_EMAIL_CLAIM.buyerEmail()))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().statusCode(201).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET))
+                .body("buyerEmail", equalTo(LONGEST_EMAIL_CLAIM.buyerEmail()));
+    }
+
+    @ParameterizedTest(name = "({0})")
+    @MethodSource("readUnknownTargets")
+    @DisplayName("Rejects a claim for something that does not exist")
+    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @TmsLink("TC-CLM-09")
+    @Severity(SeverityLevel.NORMAL)
+    @Tag("negative")
+    void rejectsClaimForUnknownEventOrTicketType(UnknownTarget unknownTarget) {
+        int knownEventId = catalogue.createEvent();
+        int knownTicketTypeId = catalogue.createTicketType(knownEventId);
+        int eventId = Objects.requireNonNullElse(unknownTarget.eventId(), knownEventId);
+        int ticketTypeId =
+                Objects.requireNonNullElse(unknownTarget.ticketTypeId(), knownTicketTypeId);
+        String refusedEmail = createUniqueEmail();
+
+        given().spec(ticketClaims.buildClaim(refusedEmail))
+                .when().post(Endpoints.CLAIMS, eventId, ticketTypeId)
+                .then().spec(buildErrorSpec(404))
+                .body("message", containsString(unknownTarget.missing()));
+
+        ticketClaims.readTicketsOf(refusedEmail).body("id", empty());
+    }
+
+    @Test
+    @DisplayName("Rejects a claim for a ticket type of another event")
+    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @TmsLink("TC-CLM-10")
+    @Severity(SeverityLevel.NORMAL)
+    @Tag("negative")
+    void rejectsClaimForTicketTypeOfAnotherEvent() {
+        int eventId = catalogue.createEvent();
+        int otherEventId = catalogue.createEvent();
+        int otherTicketTypeId = catalogue.createTicketType(otherEventId);
+        String refusedEmail = createUniqueEmail();
+
+        given().spec(ticketClaims.buildClaim(refusedEmail))
+                .when().post(Endpoints.CLAIMS, eventId, otherTicketTypeId)
+                .then().spec(buildErrorSpec(404))
+                .body("message", containsString("Ticket type " + otherTicketTypeId));
+
+        ticketClaims.readTicketsOf(refusedEmail).body("id", empty());
+        ticketClaims.readAvailability(otherEventId, otherTicketTypeId)
+                .body("issued", equalTo(0));
     }
 
     static List<RepeatedClaim> readRepeatedClaims() {
@@ -110,29 +298,12 @@ class TicketClaimTest extends BaseTest {
         return TestDataReader.readList("sold-out-claims.json", SoldOutClaim.class);
     }
 
-    private static String createUniqueEmail() {
-        return "buyer-" + UUID.randomUUID() + "@example.com";
+    static List<InvalidClaim> readInvalidClaims() {
+        return TestDataReader.readList("invalid-claims.json", InvalidClaim.class);
     }
 
-    /** Builds a claim with a new key. Sending the result again is an exact repeat. */
-    private RequestSpecification buildClaim(String buyerEmail) {
-        return new RequestSpecBuilder()
-                .addRequestSpecification(api)
-                .addHeader("Idempotency-Key", UUID.randomUUID().toString())
-                .setBody(new ClaimBody(buyerEmail))
-                .build();
-    }
-
-    private ValidatableResponse readTicketsOf(String buyerEmail) {
-        return given().spec(api).queryParam("buyerEmail", buyerEmail)
-                .when().get(Endpoints.TICKETS)
-                .then().statusCode(200);
-    }
-
-    private ValidatableResponse readAvailability(long eventId, long ticketTypeId) {
-        return given().spec(api)
-                .when().get(Endpoints.AVAILABILITY, eventId, ticketTypeId)
-                .then().statusCode(200);
+    static List<UnknownTarget> readUnknownTargets() {
+        return TestDataReader.readList("unknown-targets.json", UnknownTarget.class);
     }
 
     /** One case from repeated-claims.json. */
@@ -147,6 +318,28 @@ class TicketClaimTest extends BaseTest {
 
     /** One case from sold-out-claims.json. */
     record SoldOutClaim(String scenario, int capacity) {
+
+        /** Names the case in the test report. */
+        @Override
+        public String toString() {
+            return scenario;
+        }
+    }
+
+    /** One case from invalid-claims.json. A null key or email is not sent. */
+    record InvalidClaim(
+            String scenario, String idempotencyKey, String buyerEmail, String invalidField) {
+
+        /** Names the case in the test report. */
+        @Override
+        public String toString() {
+            return scenario;
+        }
+    }
+
+    /** One case from unknown-targets.json. A null ID means the one the test created. */
+    record UnknownTarget(
+            String scenario, Integer eventId, Integer ticketTypeId, String missing) {
 
         /** Names the case in the test report. */
         @Override
