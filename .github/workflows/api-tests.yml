@@ -50,6 +50,11 @@ jobs:
             --volume "$PWD/api-tests/target:/api-tests/target" \
             frontline-api-tests
 
+      # The container writes as root, and Allure's files are readable by their owner only.
+      - name: Take ownership of the test results
+        if: ${{ !cancelled() }}
+        run: sudo chown --recursive "$USER" api-tests/target
+
       - name: Build the Allure report
         if: ${{ !cancelled() }}
         run: |
