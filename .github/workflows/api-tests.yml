@@ -11,6 +11,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      API_BASE_URI: http://localhost:8080
     steps:
       - name: Download the repository
         uses: actions/checkout@v5
@@ -21,6 +23,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Check that Maven starts
-        working-directory: api-tests
-        run: ./mvnw --batch-mode --version
+      - name: Build the API and run its own tests
+        run: ./api-tests/mvnw --batch-mode --file api/pom.xml package
+
+      - name: Start the API and wait until it answers
+        run: |
+          java -jar api/target/events-api-1.0.0.jar > api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --output /dev/null "$API_BASE_URI/v3/api-docs"; then
+              echo "The API answered on attempt $attempt"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The API did not answer within 60 seconds. Its log:"
+          cat api.log
+          exit 1
