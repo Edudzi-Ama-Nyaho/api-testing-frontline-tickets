@@ -3,7 +3,7 @@
     "scenario": "sent twice",
     "capacity": 5,
     "timesSent": 2,
-    "placesLeft": 4
+    "placesLeft": 3
   },
   {
     "scenario": "sent five times",
