@@ -41,9 +41,14 @@ jobs:
           cat api.log
           exit 1
 
-      - name: Run the API tests
-        working-directory: api-tests
-        run: ./mvnw --batch-mode verify
+      - name: Build the image that holds the API tests
+        run: docker build --tag frontline-api-tests api-tests
+
+      - name: Run the API tests in their container
+        run: |
+          docker run --rm --network host --env API_BASE_URI \
+            --volume "$PWD/api-tests/target:/api-tests/target" \
+            frontline-api-tests
 
       - name: Publish the test results
         if: ${{ !cancelled() }}
