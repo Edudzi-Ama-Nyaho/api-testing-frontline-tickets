@@ -1,0 +1,10 @@
+[
+  {
+    "scenario": "malformed JSON",
+    "body": "{\"name\": \"Harmattan Jazz Night\", "
+  },
+  {
+    "scenario": "start time is not a date",
+    "body": "{\"name\": \"Jazz\", \"venue\": \"Accra\", \"startsAt\": \"tomorrow\"}"
+  }
+]

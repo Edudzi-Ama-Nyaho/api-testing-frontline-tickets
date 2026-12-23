@@ -1,9 +1,12 @@
 package com.frontline.tickets.base;
 
+import static io.restassured.RestAssured.given;
+
 import com.frontline.tickets.specs.RequestSpecs;
 import com.frontline.tickets.utils.Catalogue;
 import com.frontline.tickets.utils.TicketClaims;
 import io.restassured.RestAssured;
+import io.restassured.http.Method;
 import io.restassured.specification.RequestSpecification;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -26,6 +29,15 @@ public abstract class BaseTest {
     @AfterEach
     void deleteCreatedData() {
         catalogue.deleteAll();
+    }
+
+    /** Starts a request that carries the body only when the method sends one. */
+    protected RequestSpecification buildRequest(Method method, Object body) {
+        RequestSpecification request = given().spec(api);
+        if (method == Method.POST || method == Method.PUT) {
+            request.body(body);
+        }
+        return request;
     }
 
     private static String readBaseUri() {

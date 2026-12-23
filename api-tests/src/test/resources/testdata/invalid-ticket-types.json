@@ -1,0 +1,37 @@
+[
+  {
+    "scenario": "name blank",
+    "values": {
+      "name": " ",
+      "price": 120.5,
+      "capacity": 5
+    },
+    "invalidField": "name"
+  },
+  {
+    "scenario": "price missing",
+    "values": {
+      "name": "Balcony",
+      "capacity": 5
+    },
+    "invalidField": "price"
+  },
+  {
+    "scenario": "price of -0.01",
+    "values": {
+      "name": "Balcony",
+      "price": -0.01,
+      "capacity": 5
+    },
+    "invalidField": "price"
+  },
+  {
+    "scenario": "capacity of 0",
+    "values": {
+      "name": "Balcony",
+      "price": 120.5,
+      "capacity": 0
+    },
+    "invalidField": "capacity"
+  }
+]

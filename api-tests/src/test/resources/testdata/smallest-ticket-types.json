@@ -1,0 +1,12 @@
+[
+  {
+    "name": "Free entry",
+    "price": 0.00,
+    "capacity": 5
+  },
+  {
+    "name": "Single seat",
+    "price": 120.50,
+    "capacity": 1
+  }
+]
