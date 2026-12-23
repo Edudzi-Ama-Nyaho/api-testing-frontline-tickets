@@ -50,6 +50,25 @@ jobs:
             --volume "$PWD/api-tests/target:/api-tests/target" \
             frontline-api-tests
 
+      # The container writes as root, and Allure's files are readable by their owner only.
+      - name: Take ownership of the test results
+        if: ${{ !cancelled() }}
+        run: sudo chown --recursive "$USER" api-tests/target
+
+      - name: Build the Allure report
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --global allure@3.34.1
+          allure awesome api-tests/target/allure-results --output allure-report \
+            --name "Frontline Tickets API tests" --group-by feature,story --single-file
+
+      - name: Publish the Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: allure-report
+
       - name: Publish the test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -57,4 +76,5 @@ jobs:
           name: test-results
           path: |
             api-tests/target/surefire-reports
+            api-tests/target/allure-results
             api.log

@@ -12,6 +12,12 @@ import com.frontline.tickets.base.BaseTest;
 import com.frontline.tickets.models.ClaimBody;
 import com.frontline.tickets.specs.Endpoints;
 import com.frontline.tickets.utils.TestDataReader;
+import io.qameta.allure.Description;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
+import io.qameta.allure.TmsLink;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
@@ -19,18 +25,26 @@ import io.restassured.specification.RequestSpecification;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** Claiming a ticket: TESTPLAN.md, test cases TC-CLM. */
+@Feature("Claiming a ticket")
 class TicketClaimTest extends BaseTest {
 
     private static final String TICKET_SCHEMA = "schemas/ticket.json";
     private static final String API_ERROR_SCHEMA = "schemas/api-error.json";
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "({0})")
     @MethodSource("readRepeatedClaims")
     @DisplayName("Issues one ticket when the same claim is repeated")
+    @Description("A buyer's browser sends the same claim again. The buyer must still have one "
+            + "ticket, and only one place may be used.")
+    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @TmsLink("TC-CLM-02")
+    @Severity(SeverityLevel.BLOCKER)
+    @Tag("positive")
     void issuesOneTicketWhenClaimIsRepeated(RepeatedClaim repeatedClaim) {
         long eventId = catalogue.createEvent();
         long ticketTypeId = catalogue.createTicketType(eventId, repeatedClaim.capacity());
@@ -56,9 +70,15 @@ class TicketClaimTest extends BaseTest {
                 .body("placesLeft", equalTo(repeatedClaim.placesLeft()));
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "({0})")
     @MethodSource("readSoldOutClaims")
     @DisplayName("Rejects a claim when the event is sold out")
+    @Description("Every place is taken and one more buyer claims. The buyer must be refused, and "
+            + "nothing may be saved.")
+    @Story("REQ-3: A sold-out event is refused, and nothing is saved")
+    @TmsLink("TC-CLM-03")
+    @Severity(SeverityLevel.BLOCKER)
+    @Tag("negative")
     void rejectsClaimWhenSoldOut(SoldOutClaim soldOutClaim) {
         long eventId = catalogue.createEvent();
         long ticketTypeId = catalogue.createTicketType(eventId, soldOutClaim.capacity());
