@@ -1,6 +1,6 @@
 # Frontline Tickets API test plan
 
-Version 1.0 · Last updated: 23 Dec 2026 · Owner: Edudzi Ama Nyaho
+Version 1.0 · Last updated: 24 Dec 2026 · Owner: Edudzi Ama Nyaho
 
 **The two tests that matter most**
 
@@ -72,7 +72,7 @@ Every test checks:
 | Headers | `application/json` on every body; on a 201, a `Location` that a GET can follow |
 | Body | The shape, against a JSON Schema, and the known values. New fields are allowed, so the coming ticket tiers do not break these tests |
 | Errors | The `ApiError` shape. A 400 names the bad input in `fields`; a 404, 409 or 422 names the problem in `message` |
-| After a refusal | Where data could have changed, a read-back shows that it did not |
+| After a refusal | Where data could have changed, a read-back shows that it did not. The exception is a refused new event (TC-EVT-06, TC-EVT-09): it has no ID to look up, and the event list can hold other data |
 
 The contract does not mark any response field as required, so this plan treats every documented
 field as always present. The three null fields in TC-SAL-03 are the only exception.
@@ -144,8 +144,8 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | ID | Test method | Scenario | Type | Precondition | Request data | Expected result |
 |---|---|---|---|---|---|---|
 | TC-CLM-01 | `issuesTicketForValidClaim` | Claim a ticket | Positive | Capacity 5, none issued | New key, new email | 201; `Location` leads to the ticket; body holds the event, ticket type, name, price and email |
-| TC-CLM-02 | `issuesOneTicketWhenClaimIsRepeated` | **Send the same claim twice** | Positive | Capacity 5, none issued | The same key and email, twice | 201, then 200 with the same `id` and `Location`; one ticket exists (steps below) |
-| TC-CLM-03 | `rejectsClaimWhenSoldOut` | **Claim when sold out** | Negative | Capacity 1, one issued | New key, second buyer | 409 naming the ticket type; nothing saved (steps below) |
+| TC-CLM-02 | `issuesOneTicketWhenClaimIsRepeated` | **Send the same claim twice** | Positive | None issued. Cases: capacity 5 sent twice; capacity 5 sent five times; capacity 2 sent three times | The same key and email each time | 201, then 200 with the same `id` and `Location`; one ticket exists (steps above) |
+| TC-CLM-03 | `rejectsClaimWhenSoldOut` | **Claim when sold out** | Negative | Cases: capacity 1 or 3, all issued | New key, one more buyer | 409 naming the ticket type; nothing saved (steps above) |
 | TC-CLM-04 | `issuesLastAvailableTicket` | Claim the last place | Edge | Cases: capacity 1 or 3, all but one issued | New key, new email | 201; availability shows 0 left and sold out |
 | TC-CLM-05 | `returnsSameTicketWhenRepeatedAfterSellOut` | Retry the claim that took the last place | Edge | Cases: capacity 1 or 3, all issued | The last buyer's key and email again | 200 with the same `id`, not 409 |
 | TC-CLM-06 | `rejectsKeyUsedByAnotherBuyer` | Use another buyer's key | Negative | One ticket issued | The used key, another email | 422 naming the key; the other buyer has no ticket and no place is taken |
@@ -227,11 +227,14 @@ Steps 4 and 5 are the proof. The 200 in step 3 only shows what the API said.
 | Docker and GitHub Actions | Running the suite the same way on every push |
 | Allure | A report of every run, readable without the console log |
 
-To run the tests:
-1. Start the API: run `TicketsApiApplication` in `api/`. It listens on port 8080.
+To run the tests, open a terminal in `api-tests/`. These commands are for Windows; on Linux and
+macOS, start them with `./mvnw` instead of `mvnw.cmd`. Only Java 21 or later is needed: the wrapper
+downloads Maven.
+1. Start the API and leave it running. It is ready when it prints `Started TicketsApiApplication`,
+   and it listens on port 8080: `mvnw.cmd --file ../api/pom.xml spring-boot:run`
 2. Postman: import both files in `postman/`, select the `local` environment and run the collection
    from top to bottom.
-3. Automated suite: from `api-tests/`, run `mvnw.cmd test -Dapi.baseUri=http://localhost:8080`.
+3. Automated suite, in a second terminal: `mvnw.cmd test -Dapi.baseUri=http://localhost:8080`
 
 The address always comes from outside the code. The run stops with a clear message if none is given.
 
@@ -250,6 +253,6 @@ Found while exploring with Postman on 23 December 2026. They are reported, not f
 
 | ID | Contract says | API does | How the suite treats it |
 |---|---|---|---|
-| D1 | Every 400 is an `ApiError` | A body that cannot be read (malformed JSON, or no `capacity`) gets Spring's default error, with `path` but without `message` and `fields` | Checks the 400 and that nothing was saved, not the body. Demanding `ApiError` would keep the pipeline red for a bug this project may not fix |
+| D1 | Every 400 is an `ApiError` | A body that cannot be read (malformed JSON, or no `capacity`) gets Spring's default error, with `path` but without `message` and `fields` | Checks the 400, not the body; TC-TYP-11 also checks that nothing was saved. Demanding `ApiError` would keep the pipeline red for a bug this project may not fix |
 | D2 | `capacity` is optional when creating or replacing a ticket type | Leaving it out gives 400 | Expects the 400 |
 | D3 | No response field is marked as required | Every field is sent | The schemas require every documented field (section 3) |
