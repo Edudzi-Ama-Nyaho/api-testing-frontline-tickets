@@ -72,7 +72,8 @@ class TicketTypeTest extends BaseTest {
         assertThat(location, endsWith("/" + eventId + "/ticket-types/" + ticketTypeId));
         given().spec(api)
                 .when().get(location)
-                .then().statusCode(200).body("id", equalTo(ticketTypeId));
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body("id", equalTo(ticketTypeId));
         checkTicketType(eventId, ticketTypeId, VALID_TICKET_TYPE);
     }
 

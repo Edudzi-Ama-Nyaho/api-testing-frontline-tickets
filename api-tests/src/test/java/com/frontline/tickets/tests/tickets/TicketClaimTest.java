@@ -73,7 +73,8 @@ class TicketClaimTest extends BaseTest {
 
         given().spec(api)
                 .when().get(claimed.header("Location"))
-                .then().statusCode(200).body("id", equalTo(claimed.path("id")));
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body("id", equalTo(claimed.path("id")));
     }
 
     @ParameterizedTest(name = "({0})")
