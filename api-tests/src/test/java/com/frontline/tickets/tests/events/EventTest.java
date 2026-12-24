@@ -80,6 +80,7 @@ class EventTest extends BaseTest {
         given().spec(api)
                 .when().get(Endpoints.EVENTS)
                 .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.EVENTS))
                 .body("findAll { it.id == " + eventId + " }.name", contains(VALID_EVENT.name()));
     }
 

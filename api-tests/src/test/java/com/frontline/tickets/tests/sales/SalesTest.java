@@ -60,8 +60,6 @@ class SalesTest extends BaseTest {
         ticketClaims.issueTickets(eventId, ticketTypeId, availabilityCase.issued());
 
         ticketClaims.readAvailability(eventId, ticketTypeId)
-                .contentType(ContentType.JSON)
-                .body(matchesJsonSchemaInClasspath(Schemas.AVAILABILITY))
                 .body("ticketTypeId", equalTo(ticketTypeId))
                 .body("capacity", equalTo(availabilityCase.capacity()))
                 .body("issued", equalTo(availabilityCase.issued()))

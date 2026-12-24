@@ -257,7 +257,8 @@ class TicketTypeTest extends BaseTest {
     private ValidatableResponse readTicketTypesOf(int eventId) {
         return given().spec(api)
                 .when().get(Endpoints.TICKET_TYPES, eventId)
-                .then().statusCode(200).contentType(ContentType.JSON);
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKET_TYPES));
     }
 
     private void checkTicketType(int eventId, int ticketTypeId, TicketTypeBody expected) {

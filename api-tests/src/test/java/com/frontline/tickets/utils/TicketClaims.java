@@ -1,10 +1,13 @@
 package com.frontline.tickets.utils;
 
 import static io.restassured.RestAssured.given;
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 
 import com.frontline.tickets.models.ClaimBody;
 import com.frontline.tickets.specs.Endpoints;
+import com.frontline.tickets.specs.Schemas;
 import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import java.util.UUID;
@@ -60,13 +63,15 @@ public class TicketClaims {
     public ValidatableResponse readTicketsOf(String buyerEmail) {
         return given().spec(api).queryParam("buyerEmail", buyerEmail)
                 .when().get(Endpoints.TICKETS)
-                .then().statusCode(200);
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.TICKETS));
     }
 
     /** Reads how many places of this ticket type are used and left. */
     public ValidatableResponse readAvailability(int eventId, int ticketTypeId) {
         return given().spec(api)
                 .when().get(Endpoints.AVAILABILITY, eventId, ticketTypeId)
-                .then().statusCode(200);
+                .then().statusCode(200).contentType(ContentType.JSON)
+                .body(matchesJsonSchemaInClasspath(Schemas.AVAILABILITY));
     }
 }
