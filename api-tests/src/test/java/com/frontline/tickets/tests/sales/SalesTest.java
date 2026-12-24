@@ -154,7 +154,7 @@ class SalesTest extends BaseTest {
         ticketClaims.issueTickets(eventId, ticketTypeId, 1);
         given().spec(api).body(SECOND_TICKET_TYPE)
                 .when().put(Endpoints.TICKET_TYPE, eventId, ticketTypeId)
-                .then().statusCode(200)
+                .then().statusCode(200).contentType(ContentType.JSON)
                 .body("price", equalTo(SECOND_TICKET_TYPE.price().floatValue()));
 
         readSalesOf(eventId)
