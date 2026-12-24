@@ -71,7 +71,8 @@ docker run --rm --env API_BASE_URI=http://host.docker.internal:8080 frontline-ap
 
 On Linux, use `--network host --env API_BASE_URI=http://localhost:8080` in the second command.
 
-**5. Build the report** from the results of step 2, then open `allure-report/index.html`.
+**5. Build the report** from the results of step 2, with the same Allure version as the pipeline.
+Then open `allure-report/index.html`.
 
 ```bat
 npm install --global allure@3.34.1
@@ -132,12 +133,13 @@ commit "Add 'api/' from commit '1513bef...'".
 ## Known limits
 
 - **Claims arriving at the same instant are not tested here.** The suite sends retries one after
-  the other. The API's own `TicketConcurrencyTest` covers simultaneous claims.
+  the other. The API's own `TicketConcurrencyTest` covers simultaneous claims. Sending them over
+  HTTP too is the first thing I would add.
 - **The report page is public,** like this repository. It shows invented buyers only.
 - **Tickets stay in the API's memory until it restarts,** because the API has no way to delete one.
-- **A failed download can turn a run red,** because every run downloads the libraries again. The red
-  step is then "Build the image", and no test ran: re-run the failed job. Keeping the image's layers
-  between runs is the first thing I would improve.
+- **A failed download can still turn a run red,** but rarely. The pipeline keeps the image's
+  libraries between runs, and downloads them all again only when `pom.xml` or the `Dockerfile`
+  changes. If a download fails, no test ran: re-run the failed job.
 - **Two libraries still have low or medium warnings:** `jackson-coreutils` 2.0 and `guava`
   33.7.2-jre, which REST Assured's schema validator brings in. They are used only in tests, on our
   own schema files.
