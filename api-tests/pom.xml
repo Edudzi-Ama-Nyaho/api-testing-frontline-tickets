@@ -18,6 +18,8 @@
         <jackson.version>2.23.1</jackson.version>
         <junit.version>5.14.5</junit.version>
         <allure.version>3.0.0</allure.version>
+        <commons-codec.version>1.22.1</commons-codec.version>
+        <rhino.version>1.7.14.1</rhino.version>
 
         <maven-clean-plugin.version>3.4.0</maven-clean-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
@@ -42,6 +44,17 @@
                 <version>${allure.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- REST Assured brings in older versions of these two, with known vulnerabilities. -->
+            <dependency>
+                <groupId>commons-codec</groupId>
+                <artifactId>commons-codec</artifactId>
+                <version>${commons-codec.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mozilla</groupId>
+                <artifactId>rhino</artifactId>
+                <version>${rhino.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

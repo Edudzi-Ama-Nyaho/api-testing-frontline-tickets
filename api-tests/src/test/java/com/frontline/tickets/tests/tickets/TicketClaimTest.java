@@ -41,6 +41,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Feature("Claiming a ticket")
 class TicketClaimTest extends BaseTest {
 
+    private static final String REQ_1 = "REQ-1: A buyer can claim a ticket for an event";
+    private static final String REQ_2 = "REQ-2: A repeated claim never issues a second ticket";
+    private static final String REQ_3 = "REQ-3: A sold-out event is refused, and nothing is saved";
     private static final TicketTypeBody VALID_TICKET_TYPE =
             TestDataReader.readObject("valid-ticket-type.json", TicketTypeBody.class);
     private static final ClaimBody LONGEST_EMAIL_CLAIM =
@@ -48,7 +51,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Issues a ticket for a valid claim")
-    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @Story(REQ_1)
     @TmsLink("TC-CLM-01")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("positive")
@@ -78,7 +81,7 @@ class TicketClaimTest extends BaseTest {
     @DisplayName("Issues one ticket when the same claim is repeated")
     @Description("A buyer's browser sends the same claim again. The buyer must still have one "
             + "ticket, and only one place may be used.")
-    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @Story(REQ_2)
     @TmsLink("TC-CLM-02")
     @Severity(SeverityLevel.BLOCKER)
     @Tag("positive")
@@ -112,7 +115,7 @@ class TicketClaimTest extends BaseTest {
     @DisplayName("Rejects a claim when the event is sold out")
     @Description("Every place is taken and one more buyer claims. The buyer must be refused, and "
             + "nothing may be saved.")
-    @Story("REQ-3: A sold-out event is refused, and nothing is saved")
+    @Story(REQ_3)
     @TmsLink("TC-CLM-03")
     @Severity(SeverityLevel.BLOCKER)
     @Tag("negative")
@@ -137,7 +140,7 @@ class TicketClaimTest extends BaseTest {
     @ParameterizedTest(name = "({0})")
     @MethodSource("readSoldOutClaims")
     @DisplayName("Issues the last available ticket")
-    @Story("REQ-3: A sold-out event is refused, and nothing is saved")
+    @Story(REQ_3)
     @TmsLink("TC-CLM-04")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("edge")
@@ -160,7 +163,7 @@ class TicketClaimTest extends BaseTest {
     @ParameterizedTest(name = "({0})")
     @MethodSource("readSoldOutClaims")
     @DisplayName("Returns the same ticket when the last claim is repeated after selling out")
-    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @Story(REQ_2)
     @TmsLink("TC-CLM-05")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("edge")
@@ -186,7 +189,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Rejects a key that another buyer has used")
-    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @Story(REQ_2)
     @TmsLink("TC-CLM-06")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")
@@ -211,7 +214,7 @@ class TicketClaimTest extends BaseTest {
     @ParameterizedTest(name = "({0})")
     @MethodSource("readInvalidClaims")
     @DisplayName("Rejects a claim with bad input")
-    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @Story(REQ_1)
     @TmsLink("TC-CLM-07")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
@@ -231,7 +234,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Accepts an email of 254 characters, the longest allowed")
-    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @Story(REQ_1)
     @TmsLink("TC-CLM-08")
     @Severity(SeverityLevel.NORMAL)
     @Tag("edge")
@@ -249,7 +252,7 @@ class TicketClaimTest extends BaseTest {
     @ParameterizedTest(name = "({0})")
     @MethodSource("readUnknownTargets")
     @DisplayName("Rejects a claim for something that does not exist")
-    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @Story(REQ_1)
     @TmsLink("TC-CLM-09")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
@@ -271,7 +274,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Rejects a claim for a ticket type of another event")
-    @Story("REQ-1: A buyer can claim a ticket for an event")
+    @Story(REQ_1)
     @TmsLink("TC-CLM-10")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
@@ -293,7 +296,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Returns the same ticket when only the capitals and spaces of the email differ")
-    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @Story(REQ_2)
     @TmsLink("TC-CLM-11")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("edge")
@@ -320,7 +323,7 @@ class TicketClaimTest extends BaseTest {
 
     @Test
     @DisplayName("Rejects a key that was used for another ticket type")
-    @Story("REQ-2: A repeated claim never issues a second ticket")
+    @Story(REQ_2)
     @TmsLink("TC-CLM-12")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("negative")

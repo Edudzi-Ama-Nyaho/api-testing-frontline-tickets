@@ -1,0 +1,6 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "List of TicketResponse",
+  "type": "array",
+  "items": {"$ref": "ticket.json"}
+}
