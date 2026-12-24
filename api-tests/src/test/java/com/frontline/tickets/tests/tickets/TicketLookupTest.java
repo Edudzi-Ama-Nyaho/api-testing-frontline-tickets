@@ -36,9 +36,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Feature("Reading tickets")
 class TicketLookupTest extends BaseTest {
 
+    private static final String REQ_4 = "REQ-4: Issued tickets can always be read back";
+
     @Test
     @DisplayName("Returns a ticket by its ID")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-01")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("positive")
@@ -58,7 +60,7 @@ class TicketLookupTest extends BaseTest {
     @ParameterizedTest(name = "({0})")
     @MethodSource("readUnknownTicketIds")
     @DisplayName("Rejects a ticket ID that does not exist")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-02")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
@@ -71,7 +73,7 @@ class TicketLookupTest extends BaseTest {
 
     @Test
     @DisplayName("Lists the tickets of one buyer only")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-03")
     @Severity(SeverityLevel.CRITICAL)
     @Tag("positive")
@@ -84,26 +86,23 @@ class TicketLookupTest extends BaseTest {
         ticketClaims.issueTicket(eventId, ticketTypeId, createUniqueEmail());
 
         ticketClaims.readTicketsOf(buyerEmail)
-                .contentType(ContentType.JSON)
                 .body("id", containsInAnyOrder(firstTicketId, secondTicketId));
     }
 
     @Test
     @DisplayName("Lists nothing for a buyer without tickets")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-04")
     @Severity(SeverityLevel.NORMAL)
     @Tag("edge")
     void listsNothingForBuyerWithoutTickets() {
-        ticketClaims.readTicketsOf(createUniqueEmail())
-                .contentType(ContentType.JSON)
-                .body("$", empty());
+        ticketClaims.readTicketsOf(createUniqueEmail()).body("$", empty());
     }
 
     @ParameterizedTest(name = "({0})")
     @MethodSource("readInvalidBuyerEmails")
     @DisplayName("Rejects a list request with a bad email")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-05")
     @Severity(SeverityLevel.NORMAL)
     @Tag("negative")
@@ -116,7 +115,7 @@ class TicketLookupTest extends BaseTest {
 
     @Test
     @DisplayName("Returns a ticket after its ticket type is deleted")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-06")
     @Severity(SeverityLevel.NORMAL)
     @Tag("edge")
@@ -135,7 +134,7 @@ class TicketLookupTest extends BaseTest {
 
     @Test
     @DisplayName("Lists a buyer's tickets when the email is in capitals")
-    @Story("REQ-4: Issued tickets can always be read back")
+    @Story(REQ_4)
     @TmsLink("TC-LKP-07")
     @Severity(SeverityLevel.NORMAL)
     @Tag("edge")
@@ -146,7 +145,6 @@ class TicketLookupTest extends BaseTest {
         String ticketId = ticketClaims.issueTicket(eventId, ticketTypeId, buyerEmail);
 
         ticketClaims.readTicketsOf(buyerEmail.toUpperCase(Locale.ROOT))
-                .contentType(ContentType.JSON)
                 .body("id", contains(ticketId));
     }
 
