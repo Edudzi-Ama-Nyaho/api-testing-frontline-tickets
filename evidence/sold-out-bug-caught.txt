@@ -1,0 +1,31 @@
+Bug put into a copy of the API: a sold-out event sells one more ticket
+======================================================================
+Run on 24 December 2026, 08:27 UTC. Command, from api-tests/:
+  mvn test -Dapi.baseUri=http://localhost:8080
+Left out: Maven's start-up lines, local paths, stack traces, the schema details that follow each
+failure, and the closing help text.
+
+The change, in TicketRepository.takePlaceIfAvailable:
+
+- if (used < capacity.getAsInt()) {
++ if (used <= capacity.getAsInt()) {
+
+Result: 82 tests, 2 failures, the two cases of TC-CLM-03.
+
+[ERROR] Failures:
+[ERROR]   TicketClaimTest.rejectsClaimWhenSoldOut:127 2 expectations failed.
+Expected status code <409> but was <201>.
+
+Response body doesn't match expectation.
+Expected: The content to match the given JSON schema.
+error: object has missing required properties (["error","fields","message","status","timestamp"])
+
+[ERROR]   TicketClaimTest.rejectsClaimWhenSoldOut:127 2 expectations failed.
+Expected status code <409> but was <201>.
+
+Response body doesn't match expectation.
+Expected: The content to match the given JSON schema.
+error: object has missing required properties (["error","fields","message","status","timestamp"])
+
+[ERROR] Tests run: 82, Failures: 2, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE

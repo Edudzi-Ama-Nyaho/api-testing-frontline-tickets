@@ -1,0 +1,45 @@
+Bug put into a copy of the API: a retry secretly saves a second ticket
+======================================================================
+Run on 24 December 2026, 08:23 UTC. Command, from api-tests/:
+  mvn test -Dapi.baseUri=http://localhost:8080
+Left out: Maven's start-up lines, local paths and its closing help text.
+
+The change, in TicketService.issue, just before a retry returns the first ticket:
+
++ tickets.issueIfAbsent(UUID.randomUUID(), () -> issueNewTicket(key, input));
+
+The reply to the buyer still looks right: 200 with the first ticket. Only reading the tickets back
+shows the second one. The 409 replies come from the extra tickets using up the places.
+
+Result: 82 tests, 6 failures. All six repeat a claim: TC-CLM-02 (three cases), TC-CLM-05 (two cases)
+and TC-CLM-11.
+
+[ERROR] Failures:
+[ERROR]   TicketClaimTest.issuesOneTicketWhenClaimIsRepeated:104 1 expectation failed.
+JSON path id doesn't match.
+Expected: iterable containing ["b448e55b-5630-4e10-8cd6-4f9150260f3c"]
+  Actual: <[b448e55b-5630-4e10-8cd6-4f9150260f3c, 34246631-643f-41dc-bea4-31477ae84b21]>
+
+[ERROR]   TicketClaimTest.issuesOneTicketWhenClaimIsRepeated:104 1 expectation failed.
+JSON path id doesn't match.
+Expected: iterable containing ["765a05c5-40c9-4d13-800c-03da2a942acd"]
+  Actual: <[765a05c5-40c9-4d13-800c-03da2a942acd, f31153fa-73b7-4535-8515-226d7481ecf4,
+           fd6352b2-c23d-42f4-93f7-105ce53dc0e8, b17ae731-1c10-4e04-9b60-2310ac3d44ea,
+           d121747d-509b-44dd-8ee8-788527c6b6f3]>
+
+[ERROR]   TicketClaimTest.issuesOneTicketWhenClaimIsRepeated:98 1 expectation failed.
+Expected status code <200> but was <409>.
+
+[ERROR]   TicketClaimTest.returnsSameTicketForEmailInOtherCapitals:317 1 expectation failed.
+JSON path id doesn't match.
+Expected: iterable containing ["49db9163-4179-4580-b8f4-31518bf02bb9"]
+  Actual: <[49db9163-4179-4580-b8f4-31518bf02bb9, b593b4c5-3eea-4da2-912e-3dd3df137bf0]>
+
+[ERROR]   TicketClaimTest.returnsSameTicketWhenRepeatedAfterSellOut:179 1 expectation failed.
+Expected status code <200> but was <409>.
+
+[ERROR]   TicketClaimTest.returnsSameTicketWhenRepeatedAfterSellOut:179 1 expectation failed.
+Expected status code <200> but was <409>.
+
+[ERROR] Tests run: 82, Failures: 6, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
