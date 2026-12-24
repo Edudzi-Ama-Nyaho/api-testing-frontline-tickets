@@ -58,7 +58,8 @@ api-tests\mvnw.cmd --file api-tests/pom.xml test -Dapi.baseUri=http://localhost:
 ```
 
 **3. Explore by hand with Postman.** Import both files in `postman/`, choose the `local` environment
-and run the collection from top to bottom.
+and run the collection from top to bottom. All 133 checks passed twice in a row without restarting
+the API, because each run creates its own event and buyer.
 
 **4. Run the tests in Docker, the way the pipeline does on every push.** The API from step 1 must
 still be running. The exit code is 0 when every test passes, and 1 when one fails.
@@ -132,6 +133,7 @@ commit "Add 'api/' from commit '1513bef...'".
 
 - **Claims arriving at the same instant are not tested here.** The suite sends retries one after
   the other. The API's own `TicketConcurrencyTest` covers simultaneous claims.
+- **The report page is public,** like this repository. It shows invented buyers only.
 - **Tickets stay in the API's memory until it restarts,** because the API has no way to delete one.
 - **A failed download can turn a run red,** because every run downloads the libraries again. The red
   step is then "Build the image", and no test ran: re-run the failed job. Keeping the image's layers

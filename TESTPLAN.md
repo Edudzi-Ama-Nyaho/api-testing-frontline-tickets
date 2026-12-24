@@ -38,6 +38,8 @@ places left.
 **Out of scope, and why:**
 - **Requests arriving at the same instant.** This suite proves that retries sent one after the other
   are safe. The API's own `TicketConcurrencyTest` in `api/` covers simultaneous claims.
+- **Retrying after the event is deleted, and cutting capacity below the tickets sold.** The API's
+  own `TicketApiTest` covers both, and the pipeline runs it before this suite.
 - **Repeating a POST for an event or ticket type.** It creates a second one by design; only claims
   promise retry safety.
 - **Every validation rule.** A few invalid inputs per endpoint prove the 400 contract; the rest
@@ -71,7 +73,7 @@ Every test checks:
 | Status | The exact documented code |
 | Headers | `application/json` on every body; on a 201, a `Location` that a GET can follow |
 | Body | The shape, against a JSON Schema, and the known values. New fields are allowed, so the coming ticket tiers do not break these tests |
-| Errors | The `ApiError` shape. A 400 names the bad input in `fields`; a 404, 409 or 422 names the problem in `message` |
+| Errors | The `ApiError` shape, with the same status inside the body. A 400 names the bad input in `fields`; a 404, 409 or 422 names the problem in `message` |
 | After a refusal | Where data could have changed, a read-back shows that it did not. The exception is a refused new event (TC-EVT-06, TC-EVT-09): it has no ID to look up, and the event list can hold other data |
 
 The contract does not mark any response field as required, so this plan treats every documented
@@ -250,6 +252,7 @@ The address always comes from outside the code. The run stops with a clear messa
 ## 8. Defect log
 
 Found while exploring with Postman on 23 December 2026. They are reported, not fixed.
+Their owner is the team that maintains the API.
 
 | ID | Contract says | API does | How the suite treats it |
 |---|---|---|---|
